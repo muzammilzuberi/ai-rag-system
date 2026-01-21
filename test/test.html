@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f7f7f7;
+            margin: 0;
+            padding: 20px;
+        }
+        #chat-container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        #messages {
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 300px;
+            overflow-y: scroll;
+            margin-bottom: 10px;
+        }
+        #messages div {
+            margin-bottom: 10px;
+        }
+        #input-container {
+            display: flex;
+        }
+        #query {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        #send-button {
+            padding: 10px 20px;
+            margin-left: 10px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="chat-container">
+        <div id="messages"></div>
+        <div id="input-container">
+            <input type="text" id="query" placeholder="Enter your query...">
+            <button id="send-button">Send</button>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('send-button').addEventListener('click', () => {
+            const query = document.getElementById('query').value;
+            if (query) {
+                sendQuery(query);
+            }
+        });
+
+        function sendQuery(query) {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML += `<div><strong>You:</strong> ${query}</div>`;
+
+            fetch('http://127.0.0.1:8000/query', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ query: query })
+            }).then(response => {
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let partialMessage = '';
+
+                function readStream() {
+                    reader.read().then(({ done, value }) => {
+                        if (done) {
+                            messagesDiv.innerHTML += `<div><strong>Chatbot:</strong> ${partialMessage}</div>`;
+                            return;
+                        }
+
+                        partialMessage += decoder.decode(value, { stream: true });
+                        messagesDiv.innerHTML += `<div><strong>Chatbot:</strong> ${partialMessage}</div>`;
+                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+                        readStream();
+                    });
+                }
+
+                readStream();
+            });
+        }
+    </script>
+</body>
+</html>
